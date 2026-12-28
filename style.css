@@ -28,7 +28,7 @@ header {
 .score-box {
   font-size: 20px;
   font-weight: bold;
-  color: #4cc9f0;
+  color: #ffd166;
 }
 .guide {
   font-size: 12px;
@@ -50,22 +50,30 @@ canvas {
 }
 footer {
   width: 100%;
-  padding: 15px 20px 30px;
+  padding: 12px 10px 28px;
   background-color: #2b2d42;
   display: flex;
   justify-content: center;
-  gap: 15px;
+  gap: 8px;
 }
 button {
-  padding: 12px 24px;
-  font-size: 16px;
+  flex: 1;
+  max-width: 90px;
+  padding: 10px 4px;
+  font-size: 14px;
   font-weight: bold;
+  line-height: 1.2;
   border: none;
   border-radius: 8px;
   cursor: pointer;
   background-color: #4a4e69;
   color: #fff;
   transition: transform 0.1s;
+}
+button small {
+  font-size: 11px;
+  font-weight: normal;
+  opacity: 0.9;
 }
 button.active {
   background-color: #4cc9f0;
