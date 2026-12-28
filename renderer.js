@@ -17,6 +17,21 @@ const Renderer = {
     this.cellSize = size / GRID_SIZE;
   },
 
+  drawArrow(px, py, dir, color) {
+    const { ctx, cellSize } = this;
+    ctx.save();
+    ctx.translate(px + cellSize / 2, py + cellSize / 2);
+    ctx.rotate(Math.atan2(dir.dy, dir.dx));
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(cellSize * 0.22, 0);
+    ctx.lineTo(-cellSize * 0.12, -cellSize * 0.14);
+    ctx.lineTo(-cellSize * 0.12, cellSize * 0.14);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  },
+
   draw() {
     const { ctx, canvas, cellSize } = this;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -49,7 +64,7 @@ const Renderer = {
           ctx.fillStyle = '#f77f00';
           ctx.fillRect(px + 4, py + 4, cellSize - 8, cellSize - 8);
           ctx.fillStyle = '#fff';
-          ctx.font = 'bold 12px sans-serif';
+          ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('採掘', px + cellSize / 2, py + cellSize / 2);
@@ -57,25 +72,23 @@ const Renderer = {
           ctx.fillStyle = '#06d6a0';
           ctx.fillRect(px + 4, py + 4, cellSize - 8, cellSize - 8);
           ctx.fillStyle = '#1e1e24';
-          ctx.font = 'bold 12px sans-serif';
+          ctx.font = 'bold 11px sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText('納品', px + cellSize / 2, py + cellSize / 2);
+        } else if (tile.type === 'crafter') {
+          ctx.fillStyle = '#9b5de5';
+          ctx.fillRect(px + 3, py + 3, cellSize - 6, cellSize - 6);
+          // 排出方向の矢印
+          this.drawArrow(px, py, tile.dir, '#ffffff');
+          ctx.fillStyle = '#fff';
+          ctx.font = 'bold 9px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('加工', px + cellSize / 2, py + 11);
         } else if (tile.type === 'belt') {
           ctx.fillStyle = '#4a4e69';
           ctx.fillRect(px + 6, py + 6, cellSize - 12, cellSize - 12);
-
-          ctx.save();
-          ctx.translate(px + cellSize / 2, py + cellSize / 2);
-          ctx.rotate(Math.atan2(tile.dir.dy, tile.dir.dx));
-          ctx.fillStyle = '#4cc9f0';
-          ctx.beginPath();
-          ctx.moveTo(8, 0);
-          ctx.lineTo(-6, -6);
-          ctx.lineTo(-6, 6);
-          ctx.closePath();
-          ctx.fill();
-          ctx.restore();
+          this.drawArrow(px, py, tile.dir, '#4cc9f0');
         }
       }
     }
@@ -87,13 +100,30 @@ const Renderer = {
       const cx = (curX + 0.5) * cellSize;
       const cy = (curY + 0.5) * cellSize;
 
-      ctx.fillStyle = '#ffd166';
-      ctx.beginPath();
-      ctx.arc(cx, cy, cellSize * 0.22, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#1e1e24';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+      if (it.kind === 'refined') {
+        // 加工済みアイテム（水色のダイヤ形・5G）
+        const r = cellSize * 0.24;
+        ctx.fillStyle = '#00f5d4';
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + r, cy);
+        ctx.lineTo(cx, cy + r);
+        ctx.lineTo(cx - r, cy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#1e1e24';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      } else {
+        // 原石（黄色の丸・1G）
+        ctx.fillStyle = '#ffd166';
+        ctx.beginPath();
+        ctx.arc(cx, cy, cellSize * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#1e1e24';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
   }
 };
