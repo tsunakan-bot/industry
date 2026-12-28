@@ -1,27 +1,27 @@
 const scoreEl = document.getElementById('score');
-const btnBelt = document.getElementById('btn-belt');
-const btnErase = document.getElementById('btn-erase');
-const btnClear = document.getElementById('btn-clear');
+const buttons = {
+  belt: document.getElementById('btn-belt'),
+  crafter: document.getElementById('btn-crafter'),
+  spawner: document.getElementById('btn-spawner'),
+  erase: document.getElementById('btn-erase')
+};
+
+function updateMoneyUI(amount) {
+  scoreEl.textContent = amount;
+}
 
 // 初期化
 GameState.init();
 Renderer.init();
+updateMoneyUI(GameState.money);
 
-// ボタン操作
-btnBelt.addEventListener('click', () => {
-  GameState.tool = 'belt';
-  btnBelt.classList.add('active');
-  btnErase.classList.remove('active');
-});
-
-btnErase.addEventListener('click', () => {
-  GameState.tool = 'erase';
-  btnErase.classList.add('active');
-  btnBelt.classList.remove('active');
-});
-
-btnClear.addEventListener('click', () => {
-  GameState.clearBelts();
+// ツール切り替え
+Object.keys(buttons).forEach(toolKey => {
+  buttons[toolKey].addEventListener('click', () => {
+    GameState.tool = toolKey;
+    Object.values(buttons).forEach(btn => btn.classList.remove('active'));
+    buttons[toolKey].classList.add('active');
+  });
 });
 
 // タッチ・マウス操作
@@ -46,8 +46,15 @@ function handleStart(e) {
   if (!cell) return;
   lastCell = cell;
 
-  if (GameState.tool === 'erase' && GameState.grid[cell.y][cell.x]?.type === 'belt') {
-    GameState.grid[cell.y][cell.x] = null;
+  const tool = GameState.tool;
+  if (tool === 'erase') {
+    if (GameState.removeBuilding(cell.x, cell.y)) {
+      updateMoneyUI(GameState.money);
+    }
+  } else if (tool === 'crafter' || tool === 'spawner') {
+    if (GameState.placeBuilding(cell.x, cell.y, tool)) {
+      updateMoneyUI(GameState.money);
+    }
   }
 }
 
@@ -57,25 +64,32 @@ function handleMove(e) {
   if (!cell || !lastCell) return;
 
   if (GameState.tool === 'erase') {
-    if (GameState.grid[cell.y][cell.x]?.type === 'belt') {
-      GameState.grid[cell.y][cell.x] = null;
+    if (GameState.removeBuilding(cell.x, cell.y)) {
+      updateMoneyUI(GameState.money);
     }
     lastCell = cell;
     return;
   }
 
-  const dx = cell.x - lastCell.x;
-  const dy = cell.y - lastCell.y;
-  if (Math.abs(dx) + Math.abs(dy) === 1) {
-    const prevTile = GameState.grid[lastCell.y][lastCell.x];
-    if (!prevTile || prevTile.type === 'belt') {
-      GameState.grid[lastCell.y][lastCell.x] = { type: 'belt', dir: { dx, dy } };
+  // ベルトは指でなぞって連続敷設
+  if (GameState.tool === 'belt') {
+    const dx = cell.x - lastCell.x;
+    const dy = cell.y - lastCell.y;
+    if (Math.abs(dx) + Math.abs(dy) === 1) {
+      const prevTile = GameState.grid[lastCell.y][lastCell.x];
+      if (!prevTile) {
+        GameState.placeBuilding(lastCell.x, lastCell.y, 'belt', { dx, dy });
+      } else if (prevTile.type === 'belt') {
+        prevTile.dir = { dx, dy };
+      }
+
+      const currTile = GameState.grid[cell.y][cell.x];
+      if (!currTile) {
+        GameState.placeBuilding(cell.x, cell.y, 'belt', { dx, dy });
+      }
+      updateMoneyUI(GameState.money);
+      lastCell = cell;
     }
-    const currTile = GameState.grid[cell.y][cell.x];
-    if (!currTile) {
-      GameState.grid[cell.y][cell.x] = { type: 'belt', dir: { dx, dy } };
-    }
-    lastCell = cell;
   }
 }
 
@@ -98,9 +112,7 @@ function loop(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
-  GameState.update(dt, (newScore) => {
-    scoreEl.textContent = newScore;
-  });
+  GameState.update(dt, updateMoneyUI);
   Renderer.draw();
 
   requestAnimationFrame(loop);
