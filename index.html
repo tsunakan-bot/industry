@@ -9,8 +9,8 @@
 <body>
 
   <header>
-    <div class="score-box">納品数: <span id="score">0</span></div>
-    <div class="guide">指でなぞってラインを引こう</div>
+    <div class="score-box">資金: <span id="score">20</span> G</div>
+    <div class="guide">加工機タップで向き回転</div>
   </header>
 
   <div id="game-container">
@@ -18,12 +18,12 @@
   </div>
 
   <footer>
-    <button id="btn-belt" class="active">ベルト敷設</button>
-    <button id="btn-erase">撤去</button>
-    <button id="btn-clear">全消去</button>
+    <button id="btn-belt" class="active">ベルト<br><small>1G</small></button>
+    <button id="btn-crafter">加工機<br><small>20G</small></button>
+    <button id="btn-spawner">採掘機<br><small>15G</small></button>
+    <button id="btn-erase">撤去<br><small>返金</small></button>
   </footer>
 
-  <!-- 役割ごとに分けたJSを順番に読み込む -->
   <script src="state.js"></script>
   <script src="renderer.js"></script>
   <script src="main.js"></script>
