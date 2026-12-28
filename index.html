@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>必殺技演出ベース</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    background-color: #111;
+    color: #fff;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    overflow: hidden;
+  }
+
+  /* 画面全体のステージ（揺れ・色反転・暗転の対象） */
+  #stage {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at center, #2a2a3e 0%, #0d0d14 100%);
+    transition: filter 0.2s ease;
+  }
+
+  /* 1. 気溜め時の暗転 */
+  #stage.charge {
+    filter: brightness(0.4) contrast(1.2);
+  }
+
+  /* 4. インパクト瞬間の色反転（漫画・アニメ風フラッシュ） */
+  #stage.invert {
+    filter: invert(1) contrast(2);
+    transition: none;
+  }
+
+  /* 4. カメラシェイク（画面揺れ） */
+  #stage.shake {
+    animation: cameraShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
+  }
+
+  @keyframes cameraShake {
+    0%, 100% { transform: translate(0, 0) rotate(0deg); }
+    10% { transform: translate(-18px, -12px) rotate(-1.5deg); }
+    20% { transform: translate(16px, 10px) rotate(1.5deg); }
+    30% { transform: translate(-14px, 8px) rotate(-1deg); }
+    40% { transform: translate(12px, -10px) rotate(1deg); }
+    50% { transform: translate(-8px, 6px) rotate(-0.5deg); }
+    60% { transform: translate(6px, -4px) rotate(0.5deg); }
+    80% { transform: translate(-3px, 2px) rotate(0deg); }
+  }
+
+  /* 発動ボタン */
+  #trigger-btn {
+    padding: 18px 42px;
+    font-size: 1.4rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    color: #fff;
+    background: linear-gradient(45deg, #ff0055, #ff5500);
+    border: 2px solid #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    box-shadow: 0 0 25px rgba(255, 0, 85, 0.6);
+    transition: transform 0.1s;
+    z-index: 10;
+  }
+
+  #trigger-btn:active {
+    transform: scale(0.95);
+  }
+
+  /* 2. カットイン帯（斜め切り抜き） */
+  #cutin-box {
+    position: fixed;
+    top: 50%;
+    left: 0;
+    width: 100vw;
+    height: 240px;
+    transform: translateY(-50%) scaleY(0);
+    background: linear-gradient(90deg, #001133 0%, #0066ff 50%, #00ffff 100%);
+    border-top: 4px solid #fff;
+    border-bottom: 4px solid #fff;
+    box-shadow: 0 0 50px #00ffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 10%;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 20;
+    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s;
+  }
+
+  #cutin-box.active {
+    opacity: 1;
+    transform: translateY(-50%) scaleY(1);
+  }
+
+  /* カットイン内のキャラシルエット（画像に差し替え可能） */
+  .char-visual {
+    font-size: 5rem;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 0 20px #fff, 4px 4px 0px #000;
+    transform: translateX(-120px) skewX(-15deg);
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  #cutin-box.active .char-visual {
+    transform: translateX(0) skewX(-15deg);
+  }
+
+  /* 技名テキスト */
+  .skill-name {
+    font-size: 3.5rem;
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: 0.08em;
+    color: #fff;
+    text-shadow: 0 0 15px #00ffff, 0 0 30px #0066ff, 4px 4px 0 #000;
+    transform: translateX(150px) scale(1.6);
+    opacity: 0;
+    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, opacity 0.2s 0.08s;
+  }
+
+  #cutin-box.active .skill-name {
+    transform: translateX(0) scale(1);
+    opacity: 1;
+  }
+
+  /* 4. 閃光・ホワイトアウト用オーバーレイ */
+  #flash-overlay {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 30;
+  }
+
+  #flash-overlay.flash {
+    animation: flashFade 0.5s ease-out forwards;
+  }
+
+  @keyframes flashFade {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* 4. 斬撃・閃光ライン（CSSで斜め一閃を表現） */
+  #slash-line {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 150vw;
+    height: 8px;
+    background: #fff;
+    box-shadow: 0 0 20px #fff, 0 0 50px #00ffff, 0 0 90px #0066ff;
+    transform: translate(-50%, -50%) rotate(-25deg) scaleX(0);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 25;
+  }
+
+  #slash-line.strike {
+    animation: slashAnim 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  @keyframes slashAnim {
+    0% {
+      transform: translate(-50%, -50%) rotate(-25deg) scaleX(0) scaleY(3);
+      opacity: 1;
+    }
+    30% {
+      transform: translate(-50%, -50%) rotate(-25deg) scaleX(1) scaleY(2.5);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(-50%, -50%) rotate(-25deg) scaleX(1.2) scaleY(0);
+      opacity: 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <div id="stage">
+    <button id="trigger-btn">必殺技を発動</button>
+  </div>
+
+  <!-- カットイン演出 -->
+  <div id="cutin-box">
+    <div class="char-visual">⚡ HERO</div>
+    <div class="skill-name">蒼穹・瞬雷閃</div>
+  </div>
+
+  <!-- 閃光ライン -->
+  <div id="slash-line"></div>
+
+  <!-- ホワイトアウト -->
+  <div id="flash-overlay"></div>
+
+<script>
+  const stage = document.getElementById('stage');
+  const btn = document.getElementById('trigger-btn');
+  const cutinBox = document.getElementById('cutin-box');
+  const slashLine = document.getElementById('slash-line');
+  const flashOverlay = document.getElementById('flash-overlay');
+
+  // 指定ミリ秒待機するヘルパー関数
+  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+  let isPlaying = false;
+
+  btn.addEventListener('click', async () => {
+    if (isPlaying) return;
+    isPlaying = true;
+    btn.style.visibility = 'hidden';
+
+    // 【1】気溜め・暗転（0.0s〜）
+    stage.classList.add('charge');
+    await wait(250);
+
+    // 【2】カットイン＆技名出現（0.25s〜）
+    cutinBox.classList.add('active');
+    await wait(750);
+
+    // 【3】カットイン退場＆一瞬の「溜め」（1.0s〜）
+    cutinBox.classList.remove('active');
+    await wait(120);
+
+    // 【4】解放・インパクト（1.12s〜）
+    stage.classList.remove('charge');
+
+    // 4-1. 2フレーム（約40ms）だけ画面の色を反転させて衝撃を強調
+    stage.classList.add('invert');
+    await wait(45);
+    stage.classList.remove('invert');
+
+    // 4-2. ホワイトアウト・斬撃ライン・画面揺れを同時発動
+    flashOverlay.classList.add('flash');
+    slashLine.classList.add('strike');
+    stage.classList.add('shake');
+
+    // 【5】余韻・リセット（1.7s〜）
+    await wait(650);
+    flashOverlay.classList.remove('flash');
+    slashLine.classList.remove('strike');
+    stage.classList.remove('shake');
+
+    btn.style.visibility = 'visible';
+    isPlaying = false;
+  });
+</script>
+</body>
+</html>
