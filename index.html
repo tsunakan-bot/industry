@@ -3,143 +3,82 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>必殺技演出ベース</title>
+<title>3Dキャラ必殺技演出</title>
 <style>
-  * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    user-select: none;
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: #050510; overflow: hidden; font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif; }
+
+  #canvas-container {
+    position: fixed;
+    inset: 0;
+    transition: filter 0.1s;
   }
 
-  body {
-    background-color: #111;
-    color: #fff;
-    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
-    overflow: hidden;
+  /* インパクト瞬間の色反転・コントラスト強調 */
+  #canvas-container.invert {
+    filter: invert(1) contrast(2.5);
   }
 
-  /* 画面全体のステージ（揺れ・色反転・暗転の対象） */
-  #stage {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background: radial-gradient(circle at center, #2a2a3e 0%, #0d0d14 100%);
-    transition: filter 0.2s ease;
+  /* 画面揺れ */
+  #canvas-container.shake {
+    animation: shake3d 0.5s cubic-bezier(.36,.07,.19,.97) both;
   }
 
-  /* 1. 気溜め時の暗転 */
-  #stage.charge {
-    filter: brightness(0.4) contrast(1.2);
-  }
-
-  /* 4. インパクト瞬間の色反転（漫画・アニメ風フラッシュ） */
-  #stage.invert {
-    filter: invert(1) contrast(2);
-    transition: none;
-  }
-
-  /* 4. カメラシェイク（画面揺れ） */
-  #stage.shake {
-    animation: cameraShake 0.45s cubic-bezier(.36,.07,.19,.97) both;
-  }
-
-  @keyframes cameraShake {
-    0%, 100% { transform: translate(0, 0) rotate(0deg); }
-    10% { transform: translate(-18px, -12px) rotate(-1.5deg); }
-    20% { transform: translate(16px, 10px) rotate(1.5deg); }
-    30% { transform: translate(-14px, 8px) rotate(-1deg); }
-    40% { transform: translate(12px, -10px) rotate(1deg); }
-    50% { transform: translate(-8px, 6px) rotate(-0.5deg); }
-    60% { transform: translate(6px, -4px) rotate(0.5deg); }
-    80% { transform: translate(-3px, 2px) rotate(0deg); }
+  @keyframes shake3d {
+    0%, 100% { transform: translate(0, 0); }
+    10% { transform: translate(-20px, -15px); }
+    20% { transform: translate(18px, 12px); }
+    30% { transform: translate(-15px, 10px); }
+    40% { transform: translate(12px, -12px); }
+    60% { transform: translate(-8px, 6px); }
+    80% { transform: translate(4px, -4px); }
   }
 
   /* 発動ボタン */
   #trigger-btn {
-    padding: 18px 42px;
-    font-size: 1.4rem;
+    position: fixed;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 16px 40px;
+    font-size: 1.3rem;
     font-weight: 900;
     letter-spacing: 0.1em;
     color: #fff;
-    background: linear-gradient(45deg, #ff0055, #ff5500);
+    background: linear-gradient(45deg, #0066ff, #00ffff);
     border: 2px solid #fff;
     border-radius: 4px;
     cursor: pointer;
-    box-shadow: 0 0 25px rgba(255, 0, 85, 0.6);
-    transition: transform 0.1s;
+    box-shadow: 0 0 25px rgba(0, 255, 255, 0.7);
     z-index: 10;
   }
 
-  #trigger-btn:active {
-    transform: scale(0.95);
-  }
-
-  /* 2. カットイン帯（斜め切り抜き） */
-  #cutin-box {
+  /* 技名オーバーレイ */
+  #skill-title {
     position: fixed;
-    top: 50%;
-    left: 0;
-    width: 100vw;
-    height: 240px;
-    transform: translateY(-50%) scaleY(0);
-    background: linear-gradient(90deg, #001133 0%, #0066ff 50%, #00ffff 100%);
-    border-top: 4px solid #fff;
-    border-bottom: 4px solid #fff;
-    box-shadow: 0 0 50px #00ffff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 10%;
-    overflow: hidden;
-    opacity: 0;
-    pointer-events: none;
-    z-index: 20;
-    transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s;
-  }
-
-  #cutin-box.active {
-    opacity: 1;
-    transform: translateY(-50%) scaleY(1);
-  }
-
-  /* カットイン内のキャラシルエット（画像に差し替え可能） */
-  .char-visual {
-    font-size: 5rem;
-    font-weight: 900;
-    color: rgba(255, 255, 255, 0.9);
-    text-shadow: 0 0 20px #fff, 4px 4px 0px #000;
-    transform: translateX(-120px) skewX(-15deg);
-    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  #cutin-box.active .char-visual {
-    transform: translateX(0) skewX(-15deg);
-  }
-
-  /* 技名テキスト */
-  .skill-name {
+    top: 22%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(2);
     font-size: 3.5rem;
     font-weight: 900;
     font-style: italic;
-    letter-spacing: 0.08em;
     color: #fff;
-    text-shadow: 0 0 15px #00ffff, 0 0 30px #0066ff, 4px 4px 0 #000;
-    transform: translateX(150px) scale(1.6);
+    text-shadow: 0 0 20px #00ffff, 0 0 40px #0066ff, 4px 4px 0 #000;
+    letter-spacing: 0.15em;
+    white-space: nowrap;
     opacity: 0;
-    transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) 0.08s, opacity 0.2s 0.08s;
+    pointer-events: none;
+    z-index: 20;
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s;
   }
 
-  #cutin-box.active .skill-name {
-    transform: translateX(0) scale(1);
+  #skill-title.show {
     opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
   }
 
-  /* 4. 閃光・ホワイトアウト用オーバーレイ */
-  #flash-overlay {
+  /* ホワイトアウト閃光 */
+  #flash {
     position: fixed;
     inset: 0;
     background: #fff;
@@ -147,119 +86,263 @@
     pointer-events: none;
     z-index: 30;
   }
-
-  #flash-overlay.flash {
-    animation: flashFade 0.5s ease-out forwards;
+  #flash.active {
+    animation: flashAnim 0.6s ease-out forwards;
   }
-
-  @keyframes flashFade {
+  @keyframes flashAnim {
     0% { opacity: 1; }
     100% { opacity: 0; }
-  }
-
-  /* 4. 斬撃・閃光ライン（CSSで斜め一閃を表現） */
-  #slash-line {
-    position: fixed;
-    top: 50%;
-    left: 50%;
-    width: 150vw;
-    height: 8px;
-    background: #fff;
-    box-shadow: 0 0 20px #fff, 0 0 50px #00ffff, 0 0 90px #0066ff;
-    transform: translate(-50%, -50%) rotate(-25deg) scaleX(0);
-    opacity: 0;
-    pointer-events: none;
-    z-index: 25;
-  }
-
-  #slash-line.strike {
-    animation: slashAnim 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-  }
-
-  @keyframes slashAnim {
-    0% {
-      transform: translate(-50%, -50%) rotate(-25deg) scaleX(0) scaleY(3);
-      opacity: 1;
-    }
-    30% {
-      transform: translate(-50%, -50%) rotate(-25deg) scaleX(1) scaleY(2.5);
-      opacity: 1;
-    }
-    100% {
-      transform: translate(-50%, -50%) rotate(-25deg) scaleX(1.2) scaleY(0);
-      opacity: 0;
-    }
   }
 </style>
 </head>
 <body>
 
-  <div id="stage">
-    <button id="trigger-btn">必殺技を発動</button>
-  </div>
+  <div id="canvas-container"></div>
+  <div id="skill-title">天翔・蒼雷一閃</div>
+  <div id="flash"></div>
+  <button id="trigger-btn">3D必殺技を発動</button>
 
-  <!-- カットイン演出 -->
-  <div id="cutin-box">
-    <div class="char-visual">⚡ HERO</div>
-    <div class="skill-name">蒼穹・瞬雷閃</div>
-  </div>
-
-  <!-- 閃光ライン -->
-  <div id="slash-line"></div>
-
-  <!-- ホワイトアウト -->
-  <div id="flash-overlay"></div>
-
+  <!-- Three.js 読み込み -->
+  <script src="https://cloudflare.com"></script>
 <script>
-  const stage = document.getElementById('stage');
+  const container = document.getElementById('canvas-container');
   const btn = document.getElementById('trigger-btn');
-  const cutinBox = document.getElementById('cutin-box');
-  const slashLine = document.getElementById('slash-line');
-  const flashOverlay = document.getElementById('flash-overlay');
+  const skillTitle = document.getElementById('skill-title');
+  const flash = document.getElementById('flash');
 
-  // 指定ミリ秒待機するヘルパー関数
-  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  // 1. シーン・カメラ・レンダラー初期設定
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x050510, 0.04);
 
-  let isPlaying = false;
+  const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 2.5, 8);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+
+  // ライト設定
+  scene.add(new THREE.AmbientLight(0x404060, 1.5));
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(5, 10, 7);
+  scene.add(dirLight);
+
+  const auraLight = new THREE.PointLight(0x00ffff, 0, 15);
+  auraLight.position.set(0, 2, 1);
+  scene.add(auraLight);
+
+  // 2. 地面グリッド＆魔法陣
+  scene.add(new THREE.GridHelper(40, 40, 0x00ffff, 0x112244));
+
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0x00ffff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+  const magicRing = new THREE.Mesh(new THREE.RingGeometry(1.8, 2.0, 32), ringMat);
+  magicRing.rotation.x = -Math.PI / 2;
+  magicRing.position.y = 0.02;
+  scene.add(magicRing);
+
+  // 3. 3Dキャラクター（発光する剣士）構築
+  const character = new THREE.Group();
+  scene.add(character);
+
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0x222233, roughness: 0.3, metalness: 0.8 });
+  const visorMat = new THREE.MeshBasicMaterial({ color: 0x00ffff });
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.3, 0.5), bodyMat);
+  torso.position.y = 1.6;
+  character.add(torso);
+
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.55, 0.55), bodyMat);
+  head.position.y = 2.6;
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.12, 0.58), visorMat);
+  visor.position.y = 2.62;
+  character.add(head, visor);
+
+  // 右腕＆光の剣
+  const armPivot = new THREE.Group();
+  armPivot.position.set(0.65, 2.1, 0);
+  character.add(armPivot);
+
+  const arm = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.9, 0.28), bodyMat);
+  arm.position.y = -0.35;
+  armPivot.add(arm);
+
+  const blade = new THREE.Mesh(
+    new THREE.BoxGeometry(0.08, 2.8, 0.22),
+    new THREE.MeshBasicMaterial({ color: 0x00ffff })
+  );
+  blade.position.set(0, -0.7, 1.3);
+  blade.rotation.x = Math.PI / 2;
+  armPivot.add(blade);
+
+  // 斬撃の軌跡
+  const slashMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+  const slashArc = new THREE.Mesh(
+    new THREE.RingGeometry(1.5, 3.8, 32, 1, -Math.PI * 0.4, Math.PI * 0.8),
+    slashMat
+  );
+  slashArc.position.set(0, 1.8, 1.2);
+  slashArc.rotation.y = Math.PI / 2;
+  slashArc.rotation.z = -0.3;
+  scene.add(slashArc);
+
+  // 4. パーティクル（気溜め・爆発用）
+  const particleCount = 150;
+  const pGeo = new THREE.BufferGeometry();
+  const pPositions = new Float32Array(particleCount * 3);
+  const pVelocities = [];
+
+  for (let i = 0; i < particleCount; i++) {
+    pPositions[i * 3] = (Math.random() - 0.5) * 15;
+    pPositions[i * 3 + 1] = Math.random() * 8;
+    pPositions[i * 3 + 2] = (Math.random() - 0.5) * 15;
+    pVelocities.push({ x: 0, y: 0, z: 0 });
+  }
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPositions, 3));
+  const particles = new THREE.Points(
+    pGeo,
+    new THREE.PointsMaterial({ color: 0x00ffff, size: 0.18, transparent: true, opacity: 0.8 })
+  );
+  scene.add(particles);
+
+  // 5. 必殺技タイムライン制御
+  let state = 'IDLE';
+  let stateTime = 0;
+  const targetCamPos = new THREE.Vector3(0, 2.5, 8);
+  const targetLookAt = new THREE.Vector3(0, 1.5, 0);
+  const currentLookAt = new THREE.Vector3(0, 1.5, 0);
+  const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
   btn.addEventListener('click', async () => {
-    if (isPlaying) return;
-    isPlaying = true;
-    btn.style.visibility = 'hidden';
+    if (state !== 'IDLE') return;
+    btn.style.display = 'none';
 
-    // 【1】気溜め・暗転（0.0s〜）
-    stage.classList.add('charge');
-    await wait(250);
+    // 気溜め
+    state = 'CHARGE';
+    stateTime = 0;
+    magicRing.material.opacity = 0.9;
+    auraLight.intensity = 4;
+    await wait(900);
 
-    // 【2】カットイン＆技名出現（0.25s〜）
-    cutinBox.classList.add('active');
-    await wait(750);
+    // 顔面クローズアップ＋振りかぶり
+    state = 'CLOSEUP';
+    stateTime = 0;
+    skillTitle.classList.add('show');
+    await wait(850);
 
-    // 【3】カットイン退場＆一瞬の「溜め」（1.0s〜）
-    cutinBox.classList.remove('active');
+    // 溜め（静止）
+    skillTitle.classList.remove('show');
     await wait(120);
 
-    // 【4】解放・インパクト（1.12s〜）
-    stage.classList.remove('charge');
+    // 解放・斬撃インパクト
+    state = 'STRIKE';
+    stateTime = 0;
+    slashMat.opacity = 1;
+    auraLight.intensity = 10;
 
-    // 4-1. 2フレーム（約40ms）だけ画面の色を反転させて衝撃を強調
-    stage.classList.add('invert');
+    container.classList.add('invert');
     await wait(45);
-    stage.classList.remove('invert');
+    container.classList.remove('invert');
+    flash.classList.add('active');
+    container.classList.add('shake');
 
-    // 4-2. ホワイトアウト・斬撃ライン・画面揺れを同時発動
-    flashOverlay.classList.add('flash');
-    slashLine.classList.add('strike');
-    stage.classList.add('shake');
+    for (let i = 0; i < particleCount; i++) {
+      pVelocities[i] = {
+        x: (Math.random() - 0.5) * 0.8,
+        y: Math.random() * 0.5,
+        z: (Math.random() - 0.5) * 0.8 + 0.4
+      };
+    }
+    await wait(800);
 
-    // 【5】余韻・リセット（1.7s〜）
-    await wait(650);
-    flashOverlay.classList.remove('flash');
-    slashLine.classList.remove('strike');
-    stage.classList.remove('shake');
+    // 余韻・リセット
+    state = 'RECOVER';
+    flash.classList.remove('active');
+    container.classList.remove('shake');
+    await wait(800);
 
-    btn.style.visibility = 'visible';
-    isPlaying = false;
+    state = 'IDLE';
+    btn.style.display = 'block';
+  });
+
+  // 6. 毎フレーム描画ループ
+  const clock = new THREE.Clock();
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = clock.getDelta();
+    stateTime += delta;
+    const t = clock.getElapsedTime();
+
+    if (state === 'IDLE') {
+      character.position.y = Math.sin(t * 2.5) * 0.08;
+      armPivot.rotation.x = -0.3 + Math.sin(t * 2.5) * 0.05;
+      targetCamPos.set(Math.sin(t * 0.5) * 1.5, 2.5, 8);
+      targetLookAt.set(0, 1.5, 0);
+      magicRing.material.opacity *= 0.9;
+      auraLight.intensity *= 0.9;
+    } else if (state === 'CHARGE') {
+      character.position.y = -0.25;
+      armPivot.rotation.x = -1.2;
+      magicRing.rotation.z += delta * 4;
+      magicRing.scale.setScalar(1 + Math.sin(stateTime * 15) * 0.1);
+      targetCamPos.set(-3.2, 1.2, 4.5);
+      targetLookAt.set(0, 1.6, 0);
+    } else if (state === 'CLOSEUP') {
+      character.position.y = 0.2;
+      armPivot.rotation.x = -2.6;
+      blade.scale.set(1.5, 1.4, 1.5);
+      targetCamPos.set(0.8, 2.6, 2.3);
+      targetLookAt.set(0, 2.4, 0);
+    } else if (state === 'STRIKE') {
+      character.position.y = 0;
+      armPivot.rotation.x = 0.6;
+      slashArc.scale.setScalar(1 + stateTime * 1.5);
+      slashMat.opacity = Math.max(0, 1 - stateTime * 2.2);
+      targetCamPos.set(-1.5, 2.2, 9.5);
+      targetLookAt.set(0, 1.5, 0);
+    } else if (state === 'RECOVER') {
+      blade.scale.lerp(new THREE.Vector3(1, 1, 1), 0.1);
+      armPivot.rotation.x += (-0.3 - armPivot.rotation.x) * 0.1;
+      magicRing.material.opacity *= 0.92;
+      auraLight.intensity *= 0.92;
+      targetCamPos.set(0, 2.5, 8);
+      targetLookAt.set(0, 1.5, 0);
+    }
+
+    const lerpSpeed = (state === 'STRIKE') ? 0.35 : 0.08;
+    camera.position.lerp(targetCamPos, lerpSpeed);
+    currentLookAt.lerp(targetLookAt, lerpSpeed);
+    camera.lookAt(currentLookAt);
+
+    // パーティクル更新
+    const pos = particles.geometry.attributes.position.array;
+    for (let i = 0; i < particleCount; i++) {
+      const ix = i * 3, iy = i * 3 + 1, iz = i * 3 + 2;
+      if (state === 'CHARGE' || state === 'CLOSEUP') {
+        pos[ix] += (0 - pos[ix]) * 0.08;
+        pos[iy] += (1.8 - pos[iy]) * 0.08;
+        pos[iz] += (0 - pos[iz]) * 0.08;
+      } else if (state === 'STRIKE') {
+        pos[ix] += pVelocities[i].x;
+        pos[iy] += pVelocities[i].y;
+        pos[iz] += pVelocities[i].z;
+      } else {
+        pos[iy] += 0.02;
+        if (pos[iy] > 6) pos[iy] = 0;
+      }
+    }
+    particles.geometry.attributes.position.needsUpdate = true;
+
+    renderer.render(scene, camera);
+  }
+
+  animate();
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
   });
 </script>
 </body>
